@@ -6,13 +6,12 @@
 
 #include "graph.h"
 
-#include <queue>      // для BFS (std::queue)
-#include <algorithm>  // для std::sort
-#include <climits>    // для LLONG_MAX (понадобится в Беллмане-Форде)
+#include <queue>
+#include <algorithm>  //std::sort
+#include <climits>
 
 // ---------------------------------------------------------------
 // Связность и компоненты связности
-// ---------------------------------------------------------------
 
 bool Graph::is_connected() const {
     return connected_components().size() == 1;
@@ -56,14 +55,13 @@ std::vector<std::vector<int>> Graph::connected_components() const {
 
 
 // ---------------------------------------------------------------
-// Беллман-Форд: кратчайшие пути от одной вершины до всех остальных
-// ---------------------------------------------------------------
+// Беллман-Форд
 
 bool Graph::bellman_ford(int start, std::vector<long long>& dist, std::vector<int>& prev) const {
     int n = (int)exists_.size();
-    const long long INF = 1000000000000000000LL; // большое число (1e18)
+    const long long INF = 1000000000000000000LL; //
 
-    dist.assign(n, INF);
+    dist.assign(n, INF); //v.clear,v.resize и наполнение значением INF одновременно
     prev.assign(n, -1);
 
     if (!has_vertex(start)) {
@@ -139,24 +137,25 @@ std::vector<int> Graph::restore_path(int start, int finish, const std::vector<in
 }
 
 // ---------------------------------------------------------------
-// Прим: минимальное остовное дерево
-// ---------------------------------------------------------------
+// Прим: МОД
 
 std::vector<Edge> Graph::prim() const {
     std::vector<Edge> result;
-    int n = (int)exists_.size();
+    int n = static_cast<int>(exists_.size()); // v.size вернёт size_t тип, поэтому переопределяем в int
+    //от переполнения не спасает)
     if (n == 0) return result;
 
     std::vector<bool> in_tree(n, false); // какие вершины уже в остове
 
     // Ищем первую существующую вершину, чтобы начать
-    int start = -1;
+    int start = -1; //тк индексы вершин лежат в диапазоне [0, n-1] индекс -1 не совпадёт с существующей вершиной
     for (int i = 0; i < n; i++) {
         if (exists_[i]) {
             start = i;
             break;
         }
-    }
+    }//да, придётся цикл, если пользователь решит удалить вершину 1, 2 и тд, тк в таком случае выпадет
+    //exists_ = {false, false, true, true, true, true, true};
     if (start == -1) return result; // нет вершин
 
     in_tree[start] = true;

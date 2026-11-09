@@ -56,7 +56,7 @@ bool Graph::has_vertex(int v) const {
 }
 
 // ---------------------------------------------------------------
-// методы, из задания
+// методы 
 
 int Graph::size() const {
     int count = 0;
@@ -240,7 +240,7 @@ bool Graph::loadFromFile(const std::string& fileName) {
     // Ищем первую "настоящую" строку - в ней записано число вершин.
     while (std::getline(fin, line)) {
         std::istringstream input_ss(line);
-        if (input_ss >> n) { // то есть как только попадает не #комментарий, то мы записываем
+        if (input_ss >> n) { // то есть как только попадает не #комментарий, то мы записываем, это кол-во вершин
             n_is_read = true; //это(первый символ) в n и тут же говорим n_is_read = true и выходим
             break;
         }
@@ -265,7 +265,7 @@ bool Graph::loadFromFile(const std::string& fileName) {
         int u;
         long long w;
         while (input_ss >> u >> w) {
-            if (!add_edge(v, u, w)) {
+            if (!add_edge(v, u, w)) {//если add_edge не сработала, то предупреждаем, что ребро не добавлено
                 std::cout << "Предупреждение: ребро " << v << "-" << u
                           << " пропущено (неверные номера вершин)\n";
             }

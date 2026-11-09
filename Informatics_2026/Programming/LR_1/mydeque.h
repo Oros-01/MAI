@@ -42,7 +42,7 @@ class MyDeque{
                                    //поэтому просто push_back
         }
 
-        void pop_front() {
+        void pop_front() { //удаляем первый
             if (empty()) throw std::out_of_range("pop_front: empty");
 
             // если в деке ровно один элемент, проверим оба вектора
@@ -69,7 +69,7 @@ class MyDeque{
             front_.pop_back();
         }
 
-        void pop_back() {
+        void pop_back() { //удаляем последний
             if (empty()) throw std::out_of_range("pop_back: empty");
 
             // также как в pop_front чекаем и в back_ и в front_
