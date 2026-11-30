@@ -26,7 +26,8 @@ namespace vfs { //пространство имён для отсуствия к
 class Entry {
 public:
     virtual ~Entry() = default; //virtual значит виртуальный, т.е. здесь виртуальный деструктор для entry
-
+                                    //noexept это обещание не выбрасывать исключения
+                                    //т.е. если исключение выбросится, то программа завершится, а не полетит дальше
     const std::string& name() const noexcept; //объявили метод(реализуем в cpp), который возвращает имя объекта класса Entry
     virtual std::size_t size() const noexcept = 0; //тоже самое, но метод возвращает размер
     virtual std::unique_ptr<Entry> clone() const = 0; //возвращаем unique_ptr на новую копию объекта, того же настоящего типа
@@ -41,8 +42,9 @@ private:
 };
 
 class File final : public Entry {// файл: запись с содержимым; final = наследовать от File нельзя
-public:                          // то есть мы создали наследника, который сам не можем передавать наследуемые методы
-    explicit File(std::string name,
+                                    // то есть мы создали наследника, который сам не можем передавать наследуемые методы
+public:
+    explicit File(std::string name, //запрещаем неявное преобразование типов через explicit
                   std::string content = {});
     File(const File&) = default;
 
