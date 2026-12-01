@@ -1,29 +1,19 @@
 // =====================================================================
-//  main.cpp — ИСПОЛНИТЕЛЬСКИЙ файл (как main.cpp в ЛР1).
-//
-//  Что делает:
-//    1) разбирает аргументы командной строки;
-//    2) вызывает нужную часть задания;
-//    3) записывает результат в файл.
-//
-//  Запуск (первый аргумент — номер части задания):
-//
-//    lr2.exe 1 data/net.txt
-//    lr2.exe 1 data/net.txt -o out_flow.txt
-//
-//    lr2.exe 2 data/map.txt -a 1 1 -b 8 8
-//    lr2.exe 2 data/map.txt -a 1 1 -b 8 8 -o out_path.txt
-//
-//    lr2.exe 3 data/bip.txt
-//    lr2.exe 3 data/bip.txt -o out_match.txt
-//
-//  Ключ -o задаёт имя выходного файла. Если его нет — пишем в ans.txt
-//  (именно этого требует задание).
-//  Координаты в ключах -a и -b нумеруются с 1: сначала строка, потом столбец.
-//
-//  Если запустить программу вообще без аргументов — откроется меню.
-//  Это удобно для показа работы на защите.
-// =====================================================================
+//main.cpp — ИСПОЛНИТЕЛЬСКИЙ файл
+//Запуск (первый аргумент — номер части задания):
+
+
+//lr2.exe 1 data/net.txt
+//lr2.exe 1 data/net.txt -o out_flow.txt
+
+
+//lr2.exe 2 data/map.txt -a 1 1 -b 8 8
+//lr2.exe 2 data/map.txt -a 1 1 -b 8 8 -o out_path.txt
+
+
+//lr2.exe 3 data/bip.txt
+//lr2.exe 3 data/bip.txt -o out_match.txt
+
 
 #include "core.h"
 
@@ -42,9 +32,8 @@ namespace {
 // Имя файла результата по умолчанию (требование задания).
 const char* const kDefaultOutput = "ans.txt";
 
-// ---------------------------------------------------------------
-//  Печать результата поиска пути (используется в части 2)
-// ---------------------------------------------------------------
+
+//  Печать результата поиска пути:
 void print_path_result(std::ostream& out, const PathResult& r) {
     out << "--- " << r.name << " ---\n";
 
@@ -67,7 +56,8 @@ void print_path_result(std::ostream& out, const PathResult& r) {
     out << "\n\n";
 }
 
-// ---------------------------------------------------------------
+
+
 //  ЧАСТЬ 1. Максимальный поток
 // ---------------------------------------------------------------
 int run_part1(const std::string& inputFile, const std::string& outputFile) {
@@ -118,7 +108,9 @@ int run_part1(const std::string& inputFile, const std::string& outputFile) {
     return 0;
 }
 
-// ---------------------------------------------------------------
+
+
+
 //  ЧАСТЬ 2. Поиск пути: Дейкстра и A* с эвристикой Чебышева
 // ---------------------------------------------------------------
 int run_part2(const std::string& inputFile, int r1, int c1, int r2, int c2,
@@ -137,8 +129,8 @@ int run_part2(const std::string& inputFile, int r1, int c1, int r2, int c2,
         return 1;
     }
 
-    const PathResult dijkstra = find_path(map, r1 - 1, c1 - 1, r2 - 1, c2 - 1, false);
-    const PathResult astar = find_path(map, r1 - 1, c1 - 1, r2 - 1, c2 - 1, true);
+    const PathResult dijkstra = find_path(map, r1 - 1, c1 - 1, r2 - 1, c2 - 1, false); //крутим Дейкстру
+    const PathResult astar = find_path(map, r1 - 1, c1 - 1, r2 - 1, c2 - 1, true); //A_star
 
     std::ofstream out(outputFile);
     if (!out.is_open()) {
