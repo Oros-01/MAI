@@ -107,10 +107,10 @@ public:
 
 private:
     // ------------------ Внутренние структуры ------------------
-    struct Slot {
+    struct Slot { //в class по умолчанию private, в struct по умолчанию public
         T    data;
         int  state;   // 0 = EMPTY, 1 = USED, 2 = DELETED
-        Slot() : data(), state(0) {}
+        Slot() : data(), state(0) {} //конструктор
     };
 
     struct ChainNode {
@@ -126,7 +126,7 @@ private:
     int             hashFuncIndex_;
     CollisionMethod method_;
 
-    Slot*        slots_;    // для открытой адресации
+    Slot*        slots_;    // для открытой адресации, это адрес первой ячейки всего массива
     ChainNode**  chains_;   // для цепочек
 
     mutable int       collisions_;
@@ -154,21 +154,21 @@ private:
 // ---------------- int ----------------
 template<>
 int HashTable<int>::hashByIndex(const int& x, int tableSize, int idx) {
-    switch (idx) {
+    switch (idx) { //если idx != 1,2, то default, если idx == 1, то case 1, если idx == 2, то case 2
         case 1: { // мультипликативный (Knuth)
             unsigned int ux = (unsigned int)x;
             unsigned int A  = 2654435761u;
             unsigned int h  = ux * A;
             return (int)(h % (unsigned)tableSize);
         }
-        case 2: { // xor-сдвиг (финализатор)
-            unsigned int h = (unsigned int)x;
-            h ^= h >> 16;
-            h *= 0x7feb352d;
-            h ^= h >> 15;
-            h *= 0x846ca68b;
-            h ^= h >> 16;
-            return (int)(h % (unsigned)tableSize);
+        case 2: { // сумма цифр числа
+            unsigned int u = (unsigned int)x;  // число без знака
+            unsigned int sum = 0;
+            while (u > 0) {
+                sum += u % 10;   // взять последнюю цифру, например u = 253, u % 10 = 3
+                u /= 10;         // отбросить её последнюю цифру, u /= 10 =25
+            }
+            return (int)(sum % (unsigned)tableSize);
         }
         default: { // просто x % size
             int h = x % tableSize;
@@ -215,12 +215,10 @@ int HashTable<IntArray>::hashByIndex(const IntArray& a, int tableSize, int idx) 
                 h = h * P + (unsigned int)a.data[i];
             return (int)(h % (unsigned long long)tableSize);
         }
-        case 2: { // FNV-1a
-            unsigned int h = 2166136261u;
-            for (int i = 0; i < a.len; ++i) {
-                h ^= (unsigned int)a.data[i];
-                h *= 16777619u;
-            }
+        case 2: { // сумма с учётом позиции
+            unsigned int h = 0;
+            for (int i = 0; i < a.len; ++i)
+                h += (unsigned int)a.data[i] * (i + 1);
             return (int)(h % (unsigned)tableSize);
         }
         default: { // простая сумма
@@ -254,12 +252,12 @@ HashTable<T>::~HashTable() {
 }
 
 template<typename T>
-void HashTable<T>::allocate() {
-    if (method_ == CHAINING) {
-        chains_ = new ChainNode*[capacity_];
+void HashTable<T>::allocate() { //супер new, выделяет память под хранение, но ещё и выбирает создать
+    if (method_ == CHAINING) { //массив указателей(ChainNode*[]) или массив объектов Slot[]
+        chains_ = new ChainNode*[capacity_]; //массив указателей
         for (int i = 0; i < capacity_; ++i) chains_[i] = 0;
     } else {
-        slots_ = new Slot[capacity_];
+        slots_ = new Slot[capacity_]; //массив объектов
     }
 }
 
@@ -441,8 +439,8 @@ void HashTable<T>::print() const {
 
 // ---------- rehash ----------
 template<typename T>
-void HashTable<T>::rehashIfNeeded() {
-    if ((double)(size_ + 1) / capacity_ > 0.75)
+void HashTable<T>::rehashIfNeeded() { //сначала удаляем старый, потом создаём новый
+    if ((double)(size_ + 1) / capacity_ > 0.75) //нужно для избежания утечки памяти
         rehash(capacity_ * 2);
 }
 

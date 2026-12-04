@@ -230,24 +230,26 @@ int main() {
         // -------- use --------
         if (cmd == "use") {
             std::string name; ss >> name;
+            bool found = false;
             for (int i = 0; i < mgr.count; ++i) {
                 if (mgr.tables[i].name == name) {
                     mgr.active = i;
                     std::cout << "Active = '" << name << "'\n";
-                    return_use: ;
-                    goto done_use;
+                    found = true;
+                    break;
                 }
             }
+            if (!found) {
             std::cout << "No such table\n";
-            done_use:;
+            }
             continue;
         }
 
         // -------- Команды, работающие с таблицей (active или с именем) --------
         // Общий помощник: получить указатель на нужную таблицу.
-        // Для clear/print можно указать имя; иначе — активная.
         NamedTable* target = 0;
 
+        // --- Обработка clear / print ---
         if (cmd == "clear" || cmd == "print") {
             std::string nm;
             std::getline(ss, nm);
@@ -255,36 +257,49 @@ int main() {
             while (p < nm.size() && nm[p] == ' ') p++;
             nm = nm.substr(p);
 
-            if (!nm.empty()) {
-                target = mgr.find(nm);
-                if (!target) {
-                    std::cout << "No such table\n";
+            // 1) Без имени или с "*" — действуем на ВСЕ таблицы (по ТЗ)
+            if (nm.empty() || nm == "*") {
+                if (mgr.count == 0) {
+                    std::cout << "No tables\n";
                     continue;
                 }
-                // Для clear без явного аргумента — очищаем все
-                if (cmd == "clear" && nm == "*") {
-                    for (int i = 0; i < mgr.count; ++i) {
-                        NamedTable& t = mgr.tables[i];
-                        if (t.kind == NamedTable::INT) t.tInt->clear();
-                        else if (t.kind == NamedTable::STR) t.tStr->clear();
-                        else if (t.kind == NamedTable::ARR) t.tArr->clear();
-                    }
-                    std::cout << "All tables cleared\n";
-                    continue;
-                }
-            } else if (cmd == "clear") {
-                // без аргумента — очистить ВСЕ таблицы (по заданию)
                 for (int i = 0; i < mgr.count; ++i) {
                     NamedTable& t = mgr.tables[i];
-                    if (t.kind == NamedTable::INT) t.tInt->clear();
-                    else if (t.kind == NamedTable::STR) t.tStr->clear();
-                    else if (t.kind == NamedTable::ARR) t.tArr->clear();
+                    if (cmd == "clear") {
+                        if      (t.kind == NamedTable::INT) t.tInt->clear();
+                        else if (t.kind == NamedTable::STR) t.tStr->clear();
+                        else if (t.kind == NamedTable::ARR) t.tArr->clear();
+                    } else { // print
+                        if      (t.kind == NamedTable::INT) t.tInt->print();
+                        else if (t.kind == NamedTable::STR) t.tStr->print();
+                        else if (t.kind == NamedTable::ARR) t.tArr->print();
+                        if (i + 1 < mgr.count) std::cout << "\n"; // отступ между таблицами
+                    }
                 }
-                std::cout << "All tables cleared\n";
+                if (cmd == "clear") std::cout << "All tables cleared\n";
                 continue;
-            } else {
-                target = mgr.activeTable();
-                if (!target) { std::cout << "No active table\n"; continue; }
+            }
+
+            // 2) С именем — ищем конкретную таблицу
+            target = mgr.find(nm);
+            if (!target) {
+                std::cout << "No such table\n";
+                continue;
+            }
+            // Для clear по имени сразу очищаем и выходим
+            if (cmd == "clear") {
+                if      (target->kind == NamedTable::INT) target->tInt->clear();
+                else if (target->kind == NamedTable::STR) target->tStr->clear();
+                else if (target->kind == NamedTable::ARR) target->tArr->clear();
+                std::cout << "Cleared '" << target->name << "'\n";
+                continue;
+            }
+            // Для print по имени — печатаем и выходим
+            if (cmd == "print") {
+                if      (target->kind == NamedTable::INT) target->tInt->print();
+                else if (target->kind == NamedTable::STR) target->tStr->print();
+                else if (target->kind == NamedTable::ARR) target->tArr->print();
+                continue;
             }
         } else {
             target = mgr.activeTable();
@@ -345,21 +360,7 @@ int main() {
             continue;
         }
 
-        if (cmd == "clear") {
-            if      (target->kind == NamedTable::INT) target->tInt->clear();
-            else if (target->kind == NamedTable::STR) target->tStr->clear();
-            else                                      target->tArr->clear();
-            std::cout << "Cleared '" << target->name << "'\n";
-            continue;
-        }
-
-        if (cmd == "print") {
-            if      (target->kind == NamedTable::INT) target->tInt->print();
-            else if (target->kind == NamedTable::STR) target->tStr->print();
-            else                                      target->tArr->print();
-            continue;
-        }
-
+        
         std::cout << "Unknown command: " << cmd << "\n";
     }
 

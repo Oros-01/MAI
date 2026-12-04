@@ -1,31 +1,43 @@
-#include <windows.h>
+#ifdef _WIN32
+#include <windows.h>   // только для русской кодировки в консоли Windows
+#endif
 #include <iostream>
 #include <fstream>
+#include <sstream>
 #include <vector>
 #include <string>
 #include <chrono>
-#include <random>
-#include <iomanip>
 
 using namespace std;
 
-// ================= ГЛОБАЛЬНЫЕ СЧЁТЧИКИ СРАВНЕНИЙ =================
-long long g_comparisons = 0;
+const int MAX_N = 1000000;     // ограничение на размер массива
+long long g_comparisons = 0;   // счётчик сравнений в последнем поиске
+
+// ---------- Разбор целого числа ----------
+// true только если вся строка - корректное число в пределах int.
+// Буквы, мусор после числа и слишком большие числа дают false.
+bool parseInt(const string& s, int& x) {
+    try {
+        size_t pos;
+        x = stoi(s, &pos);
+        return pos == s.size();
+    } catch (...) {
+        return false;
+    }
+}
 
 // ---------- Линейный поиск: O(n) ----------
-//пробегаем весь массив сравнивая его с ключом
+// Идём по массиву и сравниваем каждый элемент с ключом.
 int linearSearch(const vector<int>& arr, int key) {
     g_comparisons = 0;
     for (int i = 0; i < (int)arr.size(); ++i) {
         ++g_comparisons;
         if (arr[i] == key) return i;
     }
-    return -1;//если ключ не найден возвращаем -1
+    return -1;   // ключ не найден
 }
-//O(1) - ключ первый
-//O(n) - клю
 
-// ---------- Бинарный поиск: O(log n), требует сортировки ----------
+// ---------- Бинарный поиск: O(log n), массив должен быть отсортирован ----------
 int binarySearch(const vector<int>& arr, int key) {
     g_comparisons = 0;
     int left = 0, right = (int)arr.size() - 1;
@@ -33,13 +45,13 @@ int binarySearch(const vector<int>& arr, int key) {
         int m = left + (right - left) / 2;
         ++g_comparisons;
         if (arr[m] == key) return m;
-        if (arr[m] < key) left = m + 1; //сдвигаем левую границу массива до середины, можно сказать разбивая массив на 2 части и смотря только правую часть, тк key в правой части
-        else              right = m - 1; //наоборот рассматриваем только левую(если key меньше arr[m])
+        if (arr[m] < key) left = m + 1;   // ключ может быть только справа
+        else              right = m - 1;  // ключ может быть только слева
     }
     return -1;
 }
 
-// ---------- Сортировка вставками: O(n^2) ----------
+// ---------- Сортировка вставками: O(n^2), лучший случай O(n) ----------
 void insertionSort(vector<int>& arr) {
     for (int i = 1; i < (int)arr.size(); ++i) {
         int key = arr[i], j = i - 1;
@@ -66,51 +78,24 @@ bool isSorted(const vector<int>& arr) {
     return true;
 }
 
+// ---------- Вывод массива (для больших массивов только начало) ----------
 void printArr(const vector<int>& arr) {
+    if (arr.empty()) { cout << "Массив пуст\n"; return; }
+    const size_t SHOW = 50;
     cout << "[";
-    for (size_t i = 0; i < arr.size(); ++i)
-        cout << arr[i] << (i + 1 < arr.size() ? ", " : "");
+    for (size_t i = 0; i < arr.size() && i < SHOW; ++i)
+        cout << arr[i] << (i + 1 < arr.size() && i + 1 < SHOW ? ", " : "");
+    if (arr.size() > SHOW) cout << ", ... (всего " << arr.size() << ")";
     cout << "]\n";
 }
 
-// ---------- Сохранение результата в файл ----------
-void saveResultToFile(const string& path, const vector<int>& arr,
-                      const string& algo, int key, int idx,
-                      long long comparisons, long long timeNs) {
-    ofstream f(path);
-    if (!f) { cout << "Не удалось открыть файл для записи\n"; return; }
-    f << "=== Результат лабораторной работы №1 ===\n";
-    f << "Размер массива: " << arr.size() << "\n";
-    f << "Алгоритм поиска: " << algo << "\n";
-    f << "Ключ: " << key << "\n";
-    f << (idx == -1 ? "Результат: НЕ найдено\n"
-                    : "Результат: найдено, индекс = " + to_string(idx) + "\n");
-    f << "Количество сравнений: " << comparisons << "\n";
-    f << "Время выполнения: " << timeNs << " нс\n";
-    f << "Массив отсортирован: " << (isSorted(arr) ? "да" : "нет") << "\n";
-    f.close();
-    cout << "Результат сохранён в " << path << "\n";
-}
-void printArray(const vector<int>& a) {
-    if (a.empty()) {
-        cout << "Массив пуст\n";
-        return;
-    }
-    cout << "Массив: ";
-    for (size_t i = 0; i < a.size(); i++)
-        cout << a[i] << " ";
-    cout << "\n";
-}
-
 int main() {
+#ifdef _WIN32
     SetConsoleOutputCP(CP_UTF8);
+#endif
     vector<int> arr;
     string algo = "linear";
     string cmd;
-
-    // для сохранения последнего результата поиска
-    int lastKey = 0, lastIdx = -2;   // -2 = поиска ещё не было
-    long long lastComparisons = 0, lastTimeNs = 0;
 
     while (true) {
         cout << "\n=== Лаба №1: Поиск ===\n"
@@ -120,89 +105,96 @@ int main() {
              << "4 - сортировка (insertion/selection)\n"
              << "5 - поиск ключа\n"
              << "6 - показать массив\n"
-             << "7 - сгенерировать случайный массив\n"
-             << "8 - сохранить результат в файл\n"
              << "exit - выход\n> ";
         if (!getline(cin, cmd)) break;
         if (cmd == "exit") break;
 
         if (cmd == "1") {
+            string line;
             int n;
             cout << "N = ";
-            if (!(cin >> n) || n < 0) {
-                cin.clear(); cin.ignore(10000, '\n');
-                cout << "Ошибка ввода\n"; continue;
+            getline(cin, line);
+            if (!parseInt(line, n) || n < 0 || n > MAX_N) {
+                cout << "Ошибка: N - целое число от 0 до " << MAX_N << "\n";
+                continue;
             }
-            arr.resize(n);
             cout << "Элементы: ";
-            for (int& x : arr) {
-                if (!(cin >> x)) {
-                    cin.clear(); cin.ignore(10000, '\n');
-                    cout << "Ошибка ввода элемента\n"; break;
-                }
+            getline(cin, line);
+            istringstream ss(line);
+            vector<int> tmp(n);
+            string tok;
+            bool ok = true;
+            for (int i = 0; i < n && ok; ++i)
+                ok = (ss >> tok) && parseInt(tok, tmp[i]);
+            if (!ok || (ss >> tok)) {      // не число, не хватает или лишние
+                cout << "Ошибка: нужно ввести " << n << " целых чисел через пробел\n";
+                continue;                  // старый массив остаётся без изменений
             }
-            cin.ignore();
+            arr = move(tmp);
+            cout << "Загружено " << n << " элементов\n";
         }
         else if (cmd == "2") {
             string path;
             cout << "Файл: ";
             getline(cin, path);
             ifstream f(path);
+            if (!f) { cout << "Ошибка файла: не удалось открыть\n"; continue; }
+            string tok;
             int n;
-            if (!(f >> n) || n < 0) {
-                cout << "Ошибка файла (не удалось прочитать N)\n"; continue;
+            if (!(f >> tok) || !parseInt(tok, n) || n < 0 || n > MAX_N) {
+                cout << "Ошибка файла: первое число N должно быть от 0 до " << MAX_N << "\n";
+                continue;
             }
             vector<int> tmp(n);
             bool ok = true;
-            for (int i = 0; i < n; ++i) {
-                if (!(f >> tmp[i])) { ok = false; break; }
-            }
+            for (int i = 0; i < n && ok; ++i)
+                ok = (f >> tok) && parseInt(tok, tmp[i]);
             if (!ok) {
-                cout << "Ошибка: в файле меньше " << n << " элементов\n";
+                cout << "Ошибка файла: ожидалось " << n << " целых чисел\n";
                 continue;
             }
             arr = move(tmp);
             cout << "Загружено " << n << " элементов\n";
         }
         else if (cmd == "3") {
+            string s;
             cout << "linear / binary: ";
-            getline(cin, algo);
-            if (algo != "linear" && algo != "binary") algo = "linear";
-            cout << "Выбран: " << algo << "\n";
+            getline(cin, s);
+            if (s == "linear" || s == "binary") { algo = s; cout << "Выбран: " << algo << "\n"; }
+            else cout << "нет такой, остаётся: " << algo << "\n";
         }
         else if (cmd == "4") {
             if (arr.empty()) { cout << "Массив пуст\n"; continue; }
             string s;
             cout << "insertion / selection: ";
             getline(cin, s);
+            if (s != "insertion" && s != "selection") { cout << "нет такой\n"; continue; }
             auto t0 = chrono::high_resolution_clock::now();
             if (s == "insertion") insertionSort(arr);
-            else if (s == "selection") selectionSort(arr);
-            else { cout << "нет такой\n"; continue; }
+            else                  selectionSort(arr);
             auto t1 = chrono::high_resolution_clock::now();
             cout << "Готово за "
                  << chrono::duration_cast<chrono::microseconds>(t1 - t0).count()
                  << " мкс\n";
-            printArray(arr);  
+            printArr(arr);
         }
         else if (cmd == "5") {
             if (arr.empty()) { cout << "Массив пуст\n"; continue; }
+            string line;
             int key;
             cout << "Ключ: ";
-            if (!(cin >> key)) {
-                cin.clear(); cin.ignore(10000, '\n');
-                cout << "Ошибка ввода ключа\n"; continue;
-            }
-            cin.ignore();
+            getline(cin, line);
+            if (!parseInt(line, key)) { cout << "Ошибка: ключ - целое число\n"; continue; }
 
             if (algo == "binary" && !isSorted(arr)) {
                 cout << "ОШИБКА: массив не отсортирован. "
                      << "Отсортировать? (insertion/selection/no): ";
-                     printArray(arr);
-                string s; getline(cin, s);
+                string s;
+                getline(cin, s);
                 if (s == "insertion") insertionSort(arr);
                 else if (s == "selection") selectionSort(arr);
                 else { cout << "Поиск отменён\n"; continue; }
+                printArr(arr);
             }
 
             auto t0 = chrono::high_resolution_clock::now();
@@ -211,53 +203,12 @@ int main() {
             auto t1 = chrono::high_resolution_clock::now();
             long long ns = chrono::duration_cast<chrono::nanoseconds>(t1 - t0).count();
 
-            // запоминаем для сохранения
-            lastKey = key;
-            lastIdx = idx;
-            lastComparisons = g_comparisons;
-            lastTimeNs = ns;
-
             cout << (idx == -1 ? "Не найдено" : "Найдено, индекс = " + to_string(idx))
                  << " (" << ns << " нс)\n";
             cout << "Сравнений: " << g_comparisons << "\n";
         }
         else if (cmd == "6") {
-            if (arr.empty()) cout << "(пусто)\n";
-            else printArr(arr);
-        }
-        else if (cmd == "7") {
-            int n;
-            cout << "N (размер): ";
-            if (!(cin >> n) || n < 0) {
-                cin.clear(); cin.ignore(10000, '\n');
-                cout << "Ошибка\n"; continue;
-            }
-            cin.ignore();
-            int lo, hi;
-            cout << "Диапазон [lo hi]: ";
-            if (!(cin >> lo >> hi)) {
-                cin.clear(); cin.ignore(10000, '\n');
-                cout << "Ошибка\n"; continue;
-            }
-            cin.ignore();
-            if (lo > hi) swap(lo, hi);
-            random_device rd;
-            mt19937 gen(rd());
-            uniform_int_distribution<int> dist(lo, hi);
-            arr.resize(n);
-            for (int& x : arr) x = dist(gen);
-            cout << "Сгенерировано " << n << " элементов в диапазоне ["
-                 << lo << ".." << hi << "]\n";
-        }
-        else if (cmd == "8") {
-            if (lastIdx == -2) {
-                cout << "Сначала выполните поиск (пункт 5)\n"; continue;
-            }
-            string path;
-            cout << "Файл для записи: ";
-            getline(cin, path);
-            saveResultToFile(path, arr, algo, lastKey, lastIdx,
-                             lastComparisons, lastTimeNs);
+            printArr(arr);
         }
         else {
             cout << "Неизвестная команда\n";
@@ -267,13 +218,12 @@ int main() {
     return 0;
 }
 
-
 /*
 ==================== РАСЧЁТ СЛОЖНОСТИ ====================
 n - количество элементов массива. Считаем сравнения и присваивания.
 
 1) Линейный поиск
-   Цикл от 0 до n-1, внутри одно сравнение a[i] == key.
+   Цикл от 0 до n-1, внутри одно сравнение arr[i] == key.
    Лучший случай: ключ первый, 1 сравнение  -> O(1)
    Худший случай: ключ последний или его нет, n сравнений -> O(n)
    Средний случай: (1+2+...+n)/n = (n+1)/2 -> O(n)

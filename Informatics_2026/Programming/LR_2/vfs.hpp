@@ -28,6 +28,7 @@ public:
     virtual ~Entry() = default; //virtual значит виртуальный, т.е. здесь виртуальный деструктор для entry
                                     //noexept это обещание не выбрасывать исключения
                                     //т.е. если исключение выбросится, то программа завершится, а не полетит дальше
+                                    
     const std::string& name() const noexcept; //объявили метод(реализуем в cpp), который возвращает имя объекта класса Entry
     virtual std::size_t size() const noexcept = 0; //тоже самое, но метод возвращает размер
     virtual std::unique_ptr<Entry> clone() const = 0; //возвращаем unique_ptr на новую копию объекта, того же настоящего типа
@@ -47,8 +48,8 @@ public:
     explicit File(std::string name, //запрещаем неявное преобразование типов через explicit
                   std::string content = {});
     File(const File&) = default;
-
-    const std::string& content() const noexcept; //const после скобок () значит, что метод не будет менять объект
+    //const первый говорит что 
+    const std::string& content() const noexcept; //const после скобок () значит, что метод не будет менять объект, т.е. менять File
     void write(std::string content); //ещё один прикол, метод безопасно вызывать где угодно, даже в деструкторе, тк он точно не прервёт его, выкинув ошибку
 
     std::size_t size() const noexcept override;
