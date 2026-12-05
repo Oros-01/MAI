@@ -59,29 +59,25 @@ inline std::ostream& operator<<(std::ostream& os, const IntArray& a) {
     return os;
 }
 
-// =====================================================================
+
 //  Метод разрешения коллизий
-// =====================================================================
 enum CollisionMethod {
     CHAINING = 0,
     OPEN_ADDRESSING = 1
 };
 
 // =====================================================================
-//  Шаблонный класс HashTable<T>
-//  Внутри него:
-//    - 3 хэш-функции для каждого типа (выбор по индексу 0/1/2)
-//    - оба метода разрешения коллизий
-//    - все основные операции
-//    - метрики (collisions, probes) для анализа
-// =====================================================================
+//Шаблонный класс HashTable<T>
+//Внутри него:
+//3 хэш-функции для каждого типа (выбор по индексу 0/1/2)
+//оба метода разрешения коллизий
+//все основные операции
+//метрики (collisions, probes) для анализа
+//
 template<typename T>
 class HashTable {
 public:
-    HashTable(const std::string& name,
-              int capacity,
-              int hashFuncIndex,
-              CollisionMethod method);
+    HashTable(const std::string& name, int capacity, int hashFuncIndex, CollisionMethod method);
 
     ~HashTable();
 
@@ -96,16 +92,15 @@ public:
     void print() const;
 
     // метрики для анализа
-    int       getCollisions() const { return collisions_; }
-    long long getProbes()     const { return probes_; }
+    int getCollisions() const { return collisions_; }
+    long long getProbes() const { return probes_; }
     const std::string& getName() const { return name_; }
-    int       getCapacity()   const { return capacity_; }
+    int getCapacity() const { return capacity_; }
 
     // сброс метрик перед экспериментом
     void resetMetrics() { collisions_ = 0; probes_ = 0; }
 
 private:
-    // ------------------ Внутренние структуры ------------------
     struct Slot { //в class по умолчанию private, в struct по умолчанию public
         T    data;
         int  state;   // 0 = EMPTY, 1 = USED, 2 = DELETED
@@ -118,7 +113,8 @@ private:
         ChainNode(const T& d) : data(d), next(0) {}
     };
 
-    // ------------------ Поля ------------------
+
+
     std::string     name_;
     int             capacity_;
     int             size_;
@@ -146,10 +142,9 @@ private:
     static int hashByIndex(const T& data, int tableSize, int idx);
 };
 
-// =====================================================================
-//  СПЕЦИАЛИЗАЦИИ: наборы из 3 хэш-функций под каждый тип
-// =====================================================================
 
+
+//  СПЕЦИАЛИЗАЦИИ: наборы из 3 хэш-функций под каждый тип
 // ---------------- int ----------------
 template<>
 int HashTable<int>::hashByIndex(const int& x, int tableSize, int idx) {
@@ -162,8 +157,8 @@ int HashTable<int>::hashByIndex(const int& x, int tableSize, int idx) {
             unsigned int u = (unsigned int)x;  // число без знака
             unsigned int sum = 0;
             while (u > 0) {
-                sum += u % 10;   // взять последнюю цифру, например u = 253, u % 10 = 3
-                u /= 10;         // отбросить её последнюю цифру, u /= 10 =25
+                sum += u % 10;// взять последнюю цифру, например u = 253, u % 10 = 3
+                u /= 10;// отбросить её последнюю цифру, u /= 10 =25
             }
             return (int)(sum % (unsigned)tableSize);
         }
@@ -186,7 +181,7 @@ int HashTable<std::string>::hashByIndex(const std::string& s, int tableSize, int
                 h = h * P + (unsigned char)s[i];
             return (int)(h % (unsigned long long)tableSize);
         }
-        case 2: { // сумма с учётом позиции
+        case 2: {// сумма с учётом позиции
             for (size_t i = 0; i < s.size(); ++i)
                 h += (unsigned char)s[i] * (i + 1);
             return (int)(h % (unsigned long long)tableSize);
@@ -228,13 +223,11 @@ int HashTable<IntArray>::hashByIndex(const IntArray& a, int tableSize, int idx) 
     }
 }
 
+
 // =====================================================================
 //  Реализация методов HashTable<T>
-// =====================================================================
-
 template<typename T>
-HashTable<T>::HashTable(const std::string& name, int capacity,
-                        int hashFuncIndex, CollisionMethod method)
+HashTable<T>::HashTable(const std::string& name, int capacity, int hashFuncIndex, CollisionMethod method)
     : name_(name), capacity_(capacity < 8 ? 8 : capacity),
       size_(0), hashFuncIndex_(hashFuncIndex),
       method_(method), slots_(0), chains_(0),
@@ -274,11 +267,9 @@ void HashTable<T>::add(const T& data) {
 
         // проверка на дубликат
         ChainNode* cur = chains_[h];
-        while (cur) {
-            if (cur->data == data) return;
-            cur = cur->next;
-        }
-        if (chains_[h] != 0) collisions_++;   // коллизия (в ведре уже есть)
+        while (cur) cur = cur->next;          // просто доходим до конца (можно и не ходить)
+
+        if (chains_[h] != 0) collisions_++;   // ячейка уже занята → коллизия
 
         ChainNode* nn = new ChainNode(data);
         nn->next = chains_[h];
@@ -288,8 +279,7 @@ void HashTable<T>::add(const T& data) {
         int h = hashByIndex(data, capacity_, hashFuncIndex_);
         int firstHash = h;
         bool firstStep = true;
-        while (slots_[h].state == 1) {            // USED
-            if (slots_[h].data == data) return;   // дубликат
+        while (slots_[h].state == 1) {            // USED — занято, ищем дальше
             if (firstStep) { collisions_++; firstStep = false; }
             h = (h + 1) % capacity_;
             if (h == firstHash) return;           // таблица полна

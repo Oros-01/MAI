@@ -1,5 +1,5 @@
 #ifdef _WIN32
-#include <windows.h>   // только для русской кодировки в консоли Windows
+#include <windows.h>//русской кодировки в консоли Windows
 #endif
 #include <iostream>
 #include <fstream>
@@ -10,34 +10,34 @@
 
 using namespace std;
 
-const int MAX_N = 1000000;     // ограничение на размер массива
-long long g_comparisons = 0;   // счётчик сравнений в последнем поиске
+const int MAX_N = 1000000;// ограничение на размер массива
+long long g_comparisons = 0;// счётчик сравнений в последнем поиске
 
-// ---------- Разбор целого числа ----------
+// ---------- Разбор целого числа
 // true только если вся строка - корректное число в пределах int.
 // Буквы, мусор после числа и слишком большие числа дают false.
 bool parseInt(const string& s, int& x) {
     try {
         size_t pos;
-        x = stoi(s, &pos);
+        x = stoi(s, &pos); //string to int
         return pos == s.size();
     } catch (...) {
         return false;
     }
 }
 
-// ---------- Линейный поиск: O(n) ----------
+//Линейный поиск: O(n)
 // Идём по массиву и сравниваем каждый элемент с ключом.
 int linearSearch(const vector<int>& arr, int key) {
     g_comparisons = 0;
     for (int i = 0; i < (int)arr.size(); ++i) {
-        ++g_comparisons;
+        ++g_comparisons; //сравнения
         if (arr[i] == key) return i;
     }
-    return -1;   // ключ не найден
+    return -1;// ключ не найден
 }
 
-// ---------- Бинарный поиск: O(log n), массив должен быть отсортирован ----------
+//Бинарный поиск: O(log n), массив должен быть отсортирован
 int binarySearch(const vector<int>& arr, int key) {
     g_comparisons = 0;
     int left = 0, right = (int)arr.size() - 1;
@@ -45,13 +45,13 @@ int binarySearch(const vector<int>& arr, int key) {
         int m = left + (right - left) / 2;
         ++g_comparisons;
         if (arr[m] == key) return m;
-        if (arr[m] < key) left = m + 1;   // ключ может быть только справа
-        else right = m - 1;  // ключ может быть только слева
+        if (arr[m] < key) left = m + 1;// ключ может быть только справа, отрезаем левую чать
+        else right = m - 1;// ключ может быть только слева, отрезаем правую часть
     }
     return -1;
 }
 
-// ---------- Сортировка вставками: O(n^2), лучший случай O(n) ----------
+//Сортировка вставками: O(n^2), лучший случай O(n)
 void insertionSort(vector<int>& arr) {
     for (int i = 1; i < (int)arr.size(); ++i) {
         int key = arr[i], j = i - 1;
@@ -60,7 +60,7 @@ void insertionSort(vector<int>& arr) {
     }
 }
 
-// ---------- Сортировка выбором: O(n^2) ----------
+//Сортировка выбором: O(n^2)
 void selectionSort(vector<int>& arr) {
     int n = (int)arr.size();
     for (int i = 0; i < n - 1; ++i) {
@@ -71,17 +71,17 @@ void selectionSort(vector<int>& arr) {
     }
 }
 
-// ---------- Проверка отсортированности ----------
+//Проверка отсортированности
 bool isSorted(const vector<int>& arr) {
     for (int i = 1; i < (int)arr.size(); ++i)
         if (arr[i - 1] > arr[i]) return false;
     return true;
 }
 
-// ---------- Вывод массива (для больших массивов только начало) ----------
+//Вывод массива 
 void printArr(const vector<int>& arr) {
     if (arr.empty()) { cout << "Массив пуст\n"; return; }
-    const size_t SHOW = 50;
+    const size_t SHOW = 50; //для больших массивов только начало чтобы не заспамить терминал вывода
     cout << "[";
     for (size_t i = 0; i < arr.size() && i < SHOW; ++i)
         cout << arr[i] << (i + 1 < arr.size() && i + 1 < SHOW ? ", " : "");
@@ -129,9 +129,9 @@ int main() {
             bool ok = true;
             for (int i = 0; i < n && ok; ++i)
                 ok = (ss >> tok) && parseInt(tok, tmp[i]);
-            if (!ok || (ss >> tok)) {      // не число, не хватает или лишние
+            if (!ok || (ss >> tok)) {// не число, не хватает или лишние
                 cout << "Ошибка: нужно ввести " << n << " целых чисел через пробел\n";
-                continue;                  // старый массив остаётся без изменений
+                continue;// старый массив остаётся без изменений
             }
             arr = move(tmp);
             cout << "Загружено " << n << " элементов\n";
@@ -248,7 +248,7 @@ void runTests() {
         // бинарный поиск: находим каждый элемент, ключа нет
         long long mx = 0; bool ok = true;
         for (int i = 0; i < n; ++i) {
-            ok = ok && binarySearch(sorted, sorted[i]) == i;
+            ok = ok && binarySearch(sorted, sorted  [i]) == i;
             mx = max(mx, g_comparisons);
         }
         ok = ok && binarySearch(sorted, 1) == -1 && g_comparisons <= lim;
@@ -269,7 +269,7 @@ void runTests() {
 }
 
 /*
-==================== РАСЧЁТ СЛОЖНОСТИ ====================
+==================== РАСЧЁТ СЛОЖНОСТИ ! ====================
 n - количество элементов массива. Считаем сравнения и присваивания.
 
 1) Линейный поиск

@@ -6,9 +6,10 @@
 #include <chrono>
 #include <windows.h>
 
-// =====================================================================
+
+
+
 //  Хранилище: до 8 именованных таблиц разных типов + активная таблица
-// =====================================================================
 struct NamedTable {
     enum Kind { NONE, INT, STR, ARR } kind;
     std::string name;
@@ -45,9 +46,8 @@ struct Manager {
     }
 };
 
-// =====================================================================
+
 //  Вспомогательное: парсинг массива из строки "1,2,3" или "[1,2,3]"
-// =====================================================================
 static IntArray parseIntArray(const std::string& s) {
     std::string t;
     for (size_t i = 0; i < s.size(); ++i)
@@ -70,9 +70,8 @@ static IntArray parseIntArray(const std::string& s) {
     return a;
 }
 
-// =====================================================================
-//  Анализ коллизий и скорости (п.3 и п.4 лабы)
-// =====================================================================
+
+//  Анализ коллизий и скорости п.3 и п.4
 static void runAnalysis() {
     std::cout << "\n========== АНАЛИЗ КОЛЛИЗИЙ ==========\n";
     const int CAP = 1024;
@@ -113,7 +112,7 @@ static void runAnalysis() {
                   << "  collisions=" << t.getCollisions() << "\n";
     }
 
-    // =========== Скорость поиска: chaining vs open addressing ===========
+    //Скорость поиска: chaining vs open addressing
     std::cout << "\n========== АНАЛИЗ СКОРОСТИ ПОИСКА ==========\n";
     const int BIG = 5000;
     const int QUERIES = 20000;
@@ -154,9 +153,8 @@ static void runAnalysis() {
     std::cout << "\n==========================================\n";
 }
 
-// =====================================================================
+//
 //  main: REPL с командами
-// =====================================================================
 int main() {
     SetConsoleOutputCP(CP_UTF8);   // вывод в консоль в UTF-8
     Manager mgr;
@@ -190,7 +188,7 @@ int main() {
 
         if (cmd == "analyze") { runAnalysis(); continue; }
 
-        // -------- create --------
+        
         if (cmd == "create") {
             std::string type, name, methodStr = "chain";
             int hashIdx = 0, cap = 16;
@@ -230,7 +228,7 @@ int main() {
             continue;
         }
 
-        // -------- use --------
+    
         if (cmd == "use") {
             std::string name; ss >> name;
             bool found = false;
@@ -248,7 +246,7 @@ int main() {
             continue;
         }
 
-        // -------- Команды, работающие с таблицей (active или с именем) --------
+        //Команды, работающие с таблицей (active или с именем)
         // Общий помощник: получить указатель на нужную таблицу.
         NamedTable* target = 0;
 
