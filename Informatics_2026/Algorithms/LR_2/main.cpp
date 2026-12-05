@@ -30,17 +30,17 @@ bool parseInt(const string& s, int& x) {
 void merge(vector<int>& arr, int left, int mid, int right) {
     int n1 = mid - left + 1;
     int n2 = right - mid;
-    vector<int> L(n1), R(n2);                         // временные копии частей
+    vector<int> L(n1), R(n2);// временные копии частей
     for (int i = 0; i < n1; i++) L[i] = arr[left + i];
     for (int j = 0; j < n2; j++) R[j] = arr[mid + 1 + j];
 
     int i = 0, j = 0, k = left;
     while (i < n1 && j < n2) {
         g_operations++;
-        if (L[i] <= R[j]) arr[k++] = L[i++];          // <= делает сортировку устойчивой
+        if (L[i] <= R[j]) arr[k++] = L[i++];//делает сортировку устойчивой
         else              arr[k++] = R[j++];
     }
-    while (i < n1) arr[k++] = L[i++];                 // остатки
+    while (i < n1) arr[k++] = L[i++];// остатки
     while (j < n2) arr[k++] = R[j++];
 }
 
@@ -116,6 +116,8 @@ string pivotName(int p) {
     return "из середины";
 }
 
+void runTests();
+
 int main() {
 #ifdef _WIN32
     SetConsoleOutputCP(CP_UTF8);
@@ -132,6 +134,7 @@ int main() {
              << "4 - сортировка слиянием (MergeSort)\n"
              << "5 - быстрая сортировка (QuickSort)\n"
              << "6 - опорный элемент QuickSort (сейчас: " << pivotName(pivotType) << ")\n"
+             << "7 - автотесты\n"
              << "exit - выход\n> ";
         if (!getline(cin, cmd)) break;
         if (cmd == "exit") break;
@@ -211,12 +214,46 @@ int main() {
                 cout << "Неверный ввод, остаётся: " << pivotName(pivotType) << "\n";
             }
         }
+        else if (cmd == "7") {
+            runTests();
+        }
         else {
             cout << "Неизвестная команда\n";
         }
     }
     cout << "Выход.\n";
     return 0;
+}
+
+
+// ---------- Автотесты: N = 100, 500, 1000 (команда 7 в меню) ----------
+// Для каждого вида данных считаем сравнения: MergeSort и QuickSort (нач/кон/сер).
+void runTests() {
+    srand(1);
+    int bad = 0;
+    const char* kinds[] = {"случайные", "отсортированные", "обратные", "одинаковые"};
+    for (int n : {100, 500, 1000}) {
+        for (int k = 0; k < 4; ++k) {
+            vector<int> base(n);
+            for (int i = 0; i < n; ++i)
+                base[i] = k == 0 ? rand() % 100000 : k == 1 ? i : k == 2 ? n - i : 7;
+            long long cnt[4];                 // merge, quick с начала, с конца, из середины
+            bool ok = true;
+            for (int a = 0; a < 4; ++a) {
+                vector<int> v = base;
+                g_operations = 0;
+                if (a == 0) mergeSort(v, 0, n - 1);
+                else        quickSort(v, 0, n - 1, a);
+                cnt[a] = g_operations;
+                ok = ok && isSorted(v);
+            }
+            if (!ok) ++bad;
+            cout << (ok ? "PASS " : "FAIL ") << "N=" << n << " " << kinds[k]
+                 << ": merge " << cnt[0] << ", quick нач " << cnt[1]
+                 << ", кон " << cnt[2] << ", сер " << cnt[3] << "\n";
+        }
+    }
+    cout << (bad == 0 ? "Все тесты пройдены\n" : "Есть ошибки: " + to_string(bad) + "\n");
 }
 
 /*
@@ -227,7 +264,7 @@ n - количество элементов. Считаем сравнения �
    Массив делится пополам, пока не останется 1 элемент: глубина log2(n).
    На каждом уровне все части вместе слиянием обрабатываются за O(n)
    (каждый элемент попадает в слияние один раз).
-   T(n) = 2*T(n/2) + O(n)  =>  n * log2(n)
+   T(n) = 2*T(n/2) + O(n)  =>  n * log_2(n)
    Лучший, средний и худший случай: O(n log n) - от входных данных не зависит.
    Память: O(n) (временные массивы при слиянии). Алгоритм устойчивый.
 
@@ -247,12 +284,9 @@ n - количество элементов. Считаем сравнения �
    - Из середины: на отсортированном и обратном массивах середина - это
      медиана, разбиение пополам, O(n log n). На случайных данных все три
      варианта дают примерно одинаковый результат O(n log n).
-   - Массив из одинаковых элементов: условие arr[j] < pivot никогда не
-     выполняется, разбиение вырождено (0 и n-1) при любом выборе опорного,
-     поэтому O(n^2). Лечится трёхчастным разбиением (меньше/равно/больше).
 
 4) Сравнение
    MergeSort всегда O(n log n), но тратит O(n) памяти.
    QuickSort обычно быстрее на практике (нет копирования), но в худшем
    случае O(n^2) и зависит от выбора опорного элемента.
-*/  
+*/

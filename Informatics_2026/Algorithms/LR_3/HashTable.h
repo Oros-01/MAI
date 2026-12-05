@@ -78,7 +78,6 @@ enum CollisionMethod {
 template<typename T>
 class HashTable {
 public:
-    // ------------------ Публичный API ------------------
     HashTable(const std::string& name,
               int capacity,
               int hashFuncIndex,
@@ -139,7 +138,7 @@ private:
     // ------------------ Вспомогательное ------------------
     void allocate();
     void freeStorage();
-    void rehashIfNeeded();
+    void rehashIfNeeded(); 
     void rehash(int newCapacity);
 
     // ----- Хэш-функции -----
@@ -155,11 +154,9 @@ private:
 template<>
 int HashTable<int>::hashByIndex(const int& x, int tableSize, int idx) {
     switch (idx) { //если idx != 1,2, то default, если idx == 1, то case 1, если idx == 2, то case 2
-        case 1: { // мультипликативный (Knuth)
-            unsigned int ux = (unsigned int)x;
-            unsigned int A  = 2654435761u;
-            unsigned int h  = ux * A;
-            return (int)(h % (unsigned)tableSize);
+        case 1: { // квадрат числа
+            unsigned int u = (unsigned int)x;
+            return (int)((u * u) % (unsigned)tableSize);
         }
         case 2: { // сумма цифр числа
             unsigned int u = (unsigned int)x;  // число без знака
@@ -189,12 +186,12 @@ int HashTable<std::string>::hashByIndex(const std::string& s, int tableSize, int
                 h = h * P + (unsigned char)s[i];
             return (int)(h % (unsigned long long)tableSize);
         }
-        case 2: { // DJB2
-            h = 5381;
+        case 2: { // сумма с учётом позиции
             for (size_t i = 0; i < s.size(); ++i)
-                h = ((h << 5) + h) + (unsigned char)s[i];
+                h += (unsigned char)s[i] * (i + 1);
             return (int)(h % (unsigned long long)tableSize);
         }
+
         default: { // простая сумма кодов
             int sum = 0;
             for (size_t i = 0; i < s.size(); ++i)
@@ -439,7 +436,7 @@ void HashTable<T>::print() const {
 
 // ---------- rehash ----------
 template<typename T>
-void HashTable<T>::rehashIfNeeded() { //сначала удаляем старый, потом создаём новый
+void HashTable<T>::rehashIfNeeded() { // расширяем таблицу, если занято больше 75%
     if ((double)(size_ + 1) / capacity_ > 0.75) //нужно для избежания утечки памяти
         rehash(capacity_ * 2);
 }

@@ -46,7 +46,7 @@ int binarySearch(const vector<int>& arr, int key) {
         ++g_comparisons;
         if (arr[m] == key) return m;
         if (arr[m] < key) left = m + 1;   // ключ может быть только справа
-        else              right = m - 1;  // ключ может быть только слева
+        else right = m - 1;  // ключ может быть только слева
     }
     return -1;
 }
@@ -89,6 +89,8 @@ void printArr(const vector<int>& arr) {
     cout << "]\n";
 }
 
+void runTests();
+
 int main() {
 #ifdef _WIN32
     SetConsoleOutputCP(CP_UTF8);
@@ -105,6 +107,7 @@ int main() {
              << "4 - сортировка (insertion/selection)\n"
              << "5 - поиск ключа\n"
              << "6 - показать массив\n"
+             << "7 - автотесты\n"
              << "exit - выход\n> ";
         if (!getline(cin, cmd)) break;
         if (cmd == "exit") break;
@@ -210,12 +213,59 @@ int main() {
         else if (cmd == "6") {
             printArr(arr);
         }
+        else if (cmd == "7") {
+            runTests();
+        }
         else {
             cout << "Неизвестная команда\n";
         }
     }
     cout << "Выход.\n";
     return 0;
+}
+
+
+// ---------- Автотесты: N = 100, 500, 1000 (команда 7 в меню) ----------
+void runTests() {
+    int bad = 0;
+    auto rep = [&](const string& name, bool ok, const string& info) {
+        cout << (ok ? "PASS " : "FAIL ") << name << ": " << info << "\n";
+        if (!ok) ++bad;
+    };
+    for (int n : {100, 500, 1000}) {
+        vector<int> sorted(n), rnd(n);
+        for (int i = 0; i < n; ++i) { sorted[i] = i * 2; rnd[i] = rand() % 100000; }
+        int lim = 0;                                   // floor(log2 n) + 1
+        for (int m = n; m > 0; m /= 2) ++lim;
+
+        // линейный поиск: первый / последний / нет
+        linearSearch(sorted, sorted[0]);     long long c1 = g_comparisons;
+        linearSearch(sorted, sorted[n - 1]); long long c2 = g_comparisons;
+        int r = linearSearch(sorted, -1);    long long c3 = g_comparisons;
+        rep("linear N=" + to_string(n), c1 == 1 && c2 == n && c3 == n && r == -1,
+            "сравнений " + to_string(c1) + " / " + to_string(c2) + " / " + to_string(c3));
+
+        // бинарный поиск: находим каждый элемент, ключа нет
+        long long mx = 0; bool ok = true;
+        for (int i = 0; i < n; ++i) {
+            ok = ok && binarySearch(sorted, sorted[i]) == i;
+            mx = max(mx, g_comparisons);
+        }
+        ok = ok && binarySearch(sorted, 1) == -1 && g_comparisons <= lim;
+        rep("binary N=" + to_string(n), ok && mx <= lim,
+            "макс. сравнений " + to_string(mx) + " (предел " + to_string(lim) + ")");
+
+        // сортировки на случайном массиве
+        for (string name : {"insertion", "selection"}) {
+            vector<int> a = rnd;
+            auto t0 = chrono::high_resolution_clock::now();
+            if (name == "insertion") insertionSort(a); else selectionSort(a);
+            auto t1 = chrono::high_resolution_clock::now();
+            long long us = chrono::duration_cast<chrono::microseconds>(t1 - t0).count();
+            rep(name + " N=" + to_string(n), isSorted(a), to_string(us) + " мкс");
+        }
+    }
+    cout << (bad == 0 ? "Все тесты пройдены\n" : "Есть ошибки: " + to_string(bad) + "\n");
 }
 
 /*

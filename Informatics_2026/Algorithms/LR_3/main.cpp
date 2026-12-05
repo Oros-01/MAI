@@ -4,6 +4,7 @@
 #include <string>
 #include <cstdlib>
 #include <chrono>
+#include <windows.h>
 
 // =====================================================================
 //  Хранилище: до 8 именованных таблиц разных типов + активная таблица
@@ -75,7 +76,7 @@ static IntArray parseIntArray(const std::string& s) {
 static void runAnalysis() {
     std::cout << "\n========== АНАЛИЗ КОЛЛИЗИЙ ==========\n";
     const int CAP = 1024;
-    const int N   = 800;
+    const int N   = 700;
 
     // --- int ---
     std::cout << "\n--- int: коллизии по 3 хэш-функциям (cap=" << CAP
@@ -157,6 +158,7 @@ static void runAnalysis() {
 //  main: REPL с командами
 // =====================================================================
 int main() {
+    SetConsoleOutputCP(CP_UTF8);   // вывод в консоль в UTF-8
     Manager mgr;
     std::string line;
 
@@ -182,6 +184,7 @@ int main() {
 
         std::stringstream ss(line);
         std::string cmd; ss >> cmd;
+        if (cmd == "deletaData") cmd = "deleteData";
 
         if (cmd == "exit") break;
 
