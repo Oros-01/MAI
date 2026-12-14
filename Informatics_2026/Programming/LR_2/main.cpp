@@ -13,7 +13,7 @@ int main() {
     vfs::Directory root("root");
     root.add(std::make_unique<vfs::File>("a.txt", "123"));
     auto sub = std::make_unique<vfs::Directory>("docs");
-    sub->add(std::make_unique<vfs::File>("b.txt", "45"));
+    sub->add(std::make_unique<vfs::File>("b.txt", "45")); //у объекта, на который указывает sub вызови метод add
     root.add(std::move(sub));
     std::cout << root.size() << " " << root.count() << "\n"; // 5 2
 

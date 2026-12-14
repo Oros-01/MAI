@@ -35,13 +35,14 @@ std::unique_ptr<Entry> File::clone() const {
     return std::make_unique<File>(*this);
 }
 
-// ---------- Directory ----------
-
-Directory::Directory(std::string name) : Entry(std::move(name)) {}
+//Directory
+//первый Directory говорит что метод принадлежит классу Directory
+//второй Directory является, именем самогу метода.
+Directory::Directory(std::string name) : Entry(std::move(name)) {} 
 
 Directory::Directory(const Directory& other) : Entry(other) {
-    children_.reserve(other.children_.size());
-    for (const auto& child : other.children_) {
+    children_.reserve(other.children_.size());//заранее выделить память в векторе children_
+    for (const auto& child : other.children_) { //range-based под детям оригинала)
         children_.push_back(child->clone());
     }
 }
@@ -74,14 +75,14 @@ const Entry* Directory::find(const std::string& name) const noexcept {
     return nullptr;
 }
 
-bool Directory::remove(const std::string& name) noexcept {
+bool Directory::remove(const std::string& name) noexcept { //метод каталога который, который удаляет ребенка по имени.
     for (auto it = children_.begin(); it != children_.end(); ++it) {
         if ((*it)->name() == name) {
             children_.erase(it);
             return true;
         }
     }
-    return false;
+    return false; //вернём false если ребёнка по имени не нашёл.
 }
 
 std::size_t Directory::count() const noexcept { return children_.size(); }
