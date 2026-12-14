@@ -267,9 +267,9 @@ void HashTable<T>::add(const T& data) {
 
         // проверка на дубликат
         ChainNode* cur = chains_[h];
-        while (cur) cur = cur->next;          // просто доходим до конца (можно и не ходить)
+        while (cur) cur = cur->next;// просто доходим до конца (можно и не ходить)
 
-        if (chains_[h] != 0) collisions_++;   // ячейка уже занята → коллизия
+        if (chains_[h] != 0) collisions_++;// ячейка уже занята → коллизия
 
         ChainNode* nn = new ChainNode(data);
         nn->next = chains_[h];
@@ -279,13 +279,13 @@ void HashTable<T>::add(const T& data) {
         int h = hashByIndex(data, capacity_, hashFuncIndex_);
         int firstHash = h;
         bool firstStep = true;
-        while (slots_[h].state == 1) {            // USED — занято, ищем дальше
+        while (slots_[h].state == 1) {// USED — занято, ищем дальше
             if (firstStep) { collisions_++; firstStep = false; }
             h = (h + 1) % capacity_;
-            if (h == firstHash) return;           // таблица полна
+            if (h == firstHash) return;//таблица полна
         }
         slots_[h].data  = data;
-        slots_[h].state = 1;                      // USED
+        slots_[h].state = 1;// USED
         size_++;
     }
 }
@@ -307,7 +307,7 @@ bool HashTable<T>::isContains(const T& data) const {
     } else {
         int h = hashByIndex(data, capacity_, hashFuncIndex_);
         int firstHash = h;
-        while (slots_[h].state != 0) {            // пока не EMPTY
+        while (slots_[h].state != 0) {// пока не EMPTY
             probes_++;
             if (slots_[h].state == 1 && slots_[h].data == data)
                 return true;
@@ -424,7 +424,7 @@ void HashTable<T>::print() const {
     }
 }
 
-// ---------- rehash ----------
+//rehash
 template<typename T>
 void HashTable<T>::rehashIfNeeded() { // расширяем таблицу, если занято больше 75%
     if ((double)(size_ + 1) / capacity_ > 0.75) //нужно для избежания утечки памяти
@@ -447,15 +447,15 @@ void HashTable<T>::rehash(int newCapacity) {
             if (slots_[i].state == 1) tmp[idx++] = slots_[i].data;
     }
 
-    // 2) освобождаем старые структуры
+    // 2)освобождаем старые структуры
     clear();
     freeStorage();
 
-    // 3) новая ёмкость
+    // 3)новая ёмкость
     capacity_ = newCapacity;
     allocate();
 
-    // 4) перевставляем
+    // 4)перевставляем
     for (int i = 0; i < idx; ++i) add(tmp[i]);
     delete[] tmp;
 }

@@ -39,7 +39,7 @@ protected:
     Entry& operator=(const Entry&) = delete; //Запрещаем этот метод(нельзя присвоить объекту класса Entry значение другого объекта класса Entry)
 
 private:
-    std::string name_;
+    std::string name_; //просто имя записи файла  или католога
 };
 
 class File final : public Entry {// файл: запись с содержимым; final = наследовать от File нельзя
@@ -56,7 +56,7 @@ public:
     std::unique_ptr<Entry> clone() const override;
 
 private:
-    std::string content_;  
+    std::string content_;   //содержимое файла, в который мы записали
 };
 
 class Directory final : public Entry { // каталог: запись, которая владеет другими записями
@@ -75,6 +75,20 @@ public:
 
 private:
     std::vector<std::unique_ptr<Entry>> children_; // дети; каталог единолично ими владеет
-};
-
+};                                              //вектор children_ список умных указателей
+                                                //это не сырые указатели
 } // namespace vfs
+
+
+
+
+
+/*
+Какие STL контейнеры знаете
+Какая сложность вставки в красно-черное дерево (n logn?)
+Отличие ссылки от указателя
+В чем отличие set от unordered set
+Инвалидация итератора(или оператора) ассоциативных контейнеров
+Виды ассоциативных контейнеров
+
+*/
