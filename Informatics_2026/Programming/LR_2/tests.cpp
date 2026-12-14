@@ -1,5 +1,5 @@
 #include "vfs.hpp"
-
+#include <iostream>
 #include <cassert>
 #include <memory>
 #include <stdexcept>
@@ -146,4 +146,7 @@ int main() {
     test_nesting();
     test_copy();
     test_errors();
+
+    std::cout << "ALL TESTS PASSED\n";
+    return 0;
 }
