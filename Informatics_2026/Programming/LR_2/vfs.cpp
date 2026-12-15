@@ -20,9 +20,10 @@ std::string checked_name(std::string name) {// проверяет имя; бро
 Entry::Entry(std::string name) : name_(checked_name(std::move(name))) {}// сохраняем имя, предварительно проверив
 
 const std::string& Entry::name() const noexcept { return name_; }// отдаём имя без копирования
-// ---------- File ----------
 
-File::File(std::string name, std::string content)
+
+//File
+File::File(std::string name, std::string content) //создаём объект файл
     : Entry(std::move(name)), content_(std::move(content)) {}
 
 const std::string& File::content() const noexcept { return content_; }
