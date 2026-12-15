@@ -5,14 +5,21 @@
 #include <map>
 #include <memory>
 #include <chrono>
-#include <algorithm>
 #include <cctype>
+#ifdef _WIN32
+#include <windows.h>
+#endif
 
 using namespace std;
 
-// ==================== 1. НАИВНЫЙ ПОИСК ====================
-// Просто проверяем каждую позицию текста, совпадает ли там подстрока.
-// Худший случай O(n*m), зато очень просто.
+// нормализация регистра
+string toLowerCopy(string s) {
+    for (char& c : s)
+        c = (char)tolower((unsigned char)c);
+    return s;
+}
+
+// наивный поиск подстроки
 vector<int> naiveSearch(const string& text, const string& pat) {
     vector<int> res;
     int n = (int)text.size();
@@ -27,9 +34,7 @@ vector<int> naiveSearch(const string& text, const string& pat) {
     return res;
 }
 
-// ==================== 2. KMP ====================
-// Строим префикс-функцию для образца, потом идём по тексту
-// и при несовпадении откатываемся по образцу, а не по тексту.
+// префикс-функция для KMP
 vector<int> buildPrefix(const string& p) {
     int m = (int)p.size();
     vector<int> pi(m, 0);
@@ -41,6 +46,7 @@ vector<int> buildPrefix(const string& p) {
     return pi;
 }
 
+// поиск KMP
 vector<int> kmpSearch(const string& text, const string& pat) {
     vector<int> res;
     if (pat.empty()) return res;
@@ -57,15 +63,13 @@ vector<int> kmpSearch(const string& text, const string& pat) {
     return res;
 }
 
-// ==================== 3. БОР (TRIE) ====================
-// Классический бор: узел хранит переходы по символам и флаг "конец слова".
-// Поиск всех вхождений: идём по тексту, на каждом шаге пробуем
-// спуститься по бору; если дошли до конца образца — нашли вхождение.
+// узел бора
 struct TrieNode {
     map<char, unique_ptr<TrieNode>> next;
     bool terminal = false;
 };
 
+// бор для одного образца
 class Trie {
 public:
     Trie() : root(make_unique<TrieNode>()) {}
@@ -80,8 +84,6 @@ public:
         cur->terminal = true;
     }
 
-    // Все позиции, где образец начинается в тексте.
-    // Для каждой стартовой позиции спускаемся по бору не дольше длины образца.
     vector<int> searchAll(const string& text) const {
         vector<int> res;
         int n = (int)text.size();
@@ -92,34 +94,27 @@ public:
                 if (it == cur->next.end()) break;
                 cur = it->second.get();
                 if (cur->terminal) {
-                    // длина совпавшего образца = j - i + 1, но образец у нас один,
-                    // поэтому проверяем через сохранённую длину
                     res.push_back(i);
-                    break; // у нас один образец, дальше по этой позиции не нужно
+                    break;
                 }
             }
         }
         return res;
     }
 
-    // Для удобства: запомним длину единственного образца
-    void setPatternLength(int len) { patternLen = len; }
-    int getPatternLength() const { return patternLen; }
-
 private:
     unique_ptr<TrieNode> root;
-    int patternLen = 0;
 };
 
+// поиск через бор
 vector<int> trieSearch(const string& text, const string& pat) {
     if (pat.empty()) return {};
     Trie trie;
     trie.insert(pat);
-    trie.setPatternLength((int)pat.size());
     return trie.searchAll(text);
 }
 
-// ==================== ЧТЕНИЕ ФАЙЛА ====================
+// чтение файла целиком
 string readFile(const string& name) {
     ifstream f(name);
     if (!f.is_open()) {
@@ -130,7 +125,6 @@ string readFile(const string& name) {
     return s;
 }
 
-// ==================== ВЫБОР АЛГОРИТМА ====================
 enum class Algo { Naive, KMP, Trie };
 
 string algoName(Algo a) {
@@ -151,7 +145,6 @@ vector<int> runAlgo(Algo a, const string& text, const string& pat) {
     return {};
 }
 
-// Замер времени в микросекундах
 long long timeUs(Algo a, const string& text, const string& pat, vector<int>& out) {
     auto t1 = chrono::high_resolution_clock::now();
     out = runAlgo(a, text, pat);
@@ -159,17 +152,22 @@ long long timeUs(Algo a, const string& text, const string& pat, vector<int>& out
     return chrono::duration_cast<chrono::microseconds>(t2 - t1).count();
 }
 
-// ==================== ИНТЕРФЕЙС ====================
 int main() {
-    string text;
-    string pattern;
+    #ifdef _WIN32
+    SetConsoleOutputCP(CP_UTF8);
+    SetConsoleCP(CP_UTF8);
+    #endif
+    string text;         // исходный текст как в файле
+    string textNorm;     // тот же текст в нижнем регистре (для поиска)
+    string pattern;      // искомая подстрока
+    string patternNorm;  // она же в нижнем регистре
     bool loaded = false;
     Algo current = Algo::KMP;
 
     cout << "=== Лабораторная работа №4: поиск подстроки ===\n";
     cout << "Команды:\n";
     cout << "  load <file>          - загрузить текст из файла\n";
-    cout << "  set <подстрока>      - задать искомую подстроку\n";
+    cout << "  set <подстрока>      - задать искомую подстроку (регистр не важен)\n";
     cout << "  algo naive|kmp|trie  - выбрать алгоритм (по умолчанию kmp)\n";
     cout << "  run                  - выполнить поиск выбранным алгоритмом\n";
     cout << "  bench                - прогнать все три алгоритма и вывести таблицу\n";
@@ -191,13 +189,22 @@ int main() {
         else if (cmd == "load") {
             string fname; cin >> fname;
             text = readFile(fname);
-            if (!text.empty()) {
-                loaded = true;
-                cout << "Загружено " << text.size() << " символов из " << fname << "\n";
+            if (text.empty()) {
+                cout << "Не удалось загрузить текст.\n";
+                continue;
             }
+            textNorm = toLowerCopy(text);
+            loaded = true;
+            cout << "Загружено " << text.size() << " символов из " << fname << "\n";
+            cout << "Содержимое файла:\n" << text << "\n";
         }
         else if (cmd == "set") {
-            cin >> pattern;
+            string line;
+            getline(cin, line);
+            if (!line.empty() && line.back() == '\r') line.pop_back();
+            if (!line.empty() && line[0] == ' ') line.erase(0, 1);
+            pattern = line;
+            patternNorm = toLowerCopy(pattern);
             cout << "Подстрока: \"" << pattern << "\" (длина " << pattern.size() << ")\n";
         }
         else if (cmd == "algo") {
@@ -209,11 +216,11 @@ int main() {
             cout << "Выбран алгоритм: " << algoName(current) << "\n";
         }
         else if (cmd == "run") {
-            if (!loaded)        { cout << "Сначала загрузите файл (load <file>)\n"; continue; }
+            if (!loaded)         { cout << "Сначала загрузите файл (load <file>)\n"; continue; }
             if (pattern.empty()) { cout << "Сначала задайте подстроку (set <str>)\n"; continue; }
 
             vector<int> pos;
-            long long us = timeUs(current, text, pattern, pos);
+            long long us = timeUs(current, textNorm, patternNorm, pos);
             lastResult = pos;
             lastAlgo = current;
 
@@ -224,17 +231,17 @@ int main() {
             cout << "Время: " << us << " мкс\n";
         }
         else if (cmd == "bench") {
-            if (!loaded)        { cout << "Сначала загрузите файл (load <file>)\n"; continue; }
+            if (!loaded)         { cout << "Сначала загрузите файл (load <file>)\n"; continue; }
             if (pattern.empty()) { cout << "Сначала задайте подстроку (set <str>)\n"; continue; }
 
-            cout << "\n=== Сравнение алгоритмов (текст " << text.size()
-                 << " знаков, образец \"" << pattern << "\") ===\n";
+            cout << "\n=== Сравнение алгоритмов (текст " << textNorm.size()
+                 << " знаков, образец \"" << patternNorm << "\") ===\n";
             cout << "алгоритм\tвхождений\tвремя, мкс\n";
 
             Algo all[] = { Algo::Naive, Algo::KMP, Algo::Trie };
             for (Algo a : all) {
                 vector<int> pos;
-                long long us = timeUs(a, text, pattern, pos);
+                long long us = timeUs(a, textNorm, patternNorm, pos);
                 cout << algoName(a) << "\t\t" << pos.size() << "\t\t" << us << "\n";
             }
             cout << "=== конец таблицы ===\n\n";
