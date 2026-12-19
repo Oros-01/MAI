@@ -114,7 +114,7 @@ time_t parseDeadline(const string& text) {
     const int originalDay   = parsed.tm_mday;
     const int originalMonth = parsed.tm_mon;
     const int originalYear  = parsed.tm_year;
-
+   
     const time_t timestamp = mktime(&parsed);
     const bool dateChanged = originalDay   != parsed.tm_mday
                           || originalMonth != parsed.tm_mon
@@ -151,8 +151,8 @@ int computeEffectiveScore(const Task& task, time_t now) {
 // ---------------------------------------------------------------------------
 
 struct HeapEntry {
-    int id;
-    int value;
+    int id; //индентификатор задачи
+    int value; //итоговый приоритет задачи
 };
 
 // ---------------------------------------------------------------------------
@@ -178,7 +178,7 @@ class PriorityHeap {
         }
     }
 
-    void siftDown(size_t index) {
+    void siftDown(size_t index) {//выбираем новый корень(самый большой приоритет) для кучи, после удаления прошлого корня
         while (true) {
             size_t best      = index;
             const size_t left  = 2 * index + 1;
@@ -205,13 +205,13 @@ public:
         siftUp(items.size() - 1);
     }
 
-    HeapEntry peek() const {
+    HeapEntry peek() const { //посмотреть максимум без удаления
         if (items.empty())
             throw runtime_error("Куча пуста");
         return items.front();
     }
 
-    void removeById(int id) {
+    void removeById(int id) { //удалить по ID
         for (size_t i = 0; i < items.size(); ++i) {
             if (items[i].id != id)
                 continue;
@@ -231,12 +231,12 @@ public:
         }
     }
 
-    void updateValue(int id, int newValue) {
+    void updateValue(int id, int newValue) { //изменить приоритет для задачи с тек. ID
         removeById(id);
         push({id, newValue});
     }
 
-    HeapEntry pop() {
+    HeapEntry pop() { 
         const HeapEntry top = peek();
         removeById(top.id);
         return top;
