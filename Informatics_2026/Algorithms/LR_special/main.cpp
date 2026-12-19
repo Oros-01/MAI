@@ -9,7 +9,7 @@
 #include <sstream>
 #include <stdexcept>
 #include <string>
-#include <utility>
+#include <utility>//шаблоны из std(pair)
 #include <vector>
 
 using namespace std;
@@ -142,6 +142,7 @@ time_t parseDeadline(const string& text) { //парсим дедлайн зад�
 //Храним в десятых долях — целое сравнение без ошибок округления.
 //P1 — пользовательский приоритет 0..10,(выбирает пользователь)
 //P2 — срочность 0..10 (10 — дедлайн уже почти наступил).
+//P2 = 9 - кол-во дней до дедлайна. 10 Зарезервирована под ситуацию выхода из дедлайна.
 
 
 int computeEffectiveScore(const Task& task, time_t now) {
@@ -150,7 +151,7 @@ int computeEffectiveScore(const Task& task, time_t now) {
     const double spareMinutes  = minutesLeft - task.minutes;
 
     int urgency = 0;
-    if (spareMinutes <= 0) {
+    if (spareMinutes <= 0) { //дедлайн вышел
         urgency = 10;
     } else if (spareMinutes < 10 * minutesPerDay) {
         const int fullDaysLeft = static_cast<int>(spareMinutes / minutesPerDay);
@@ -190,7 +191,8 @@ class PriorityHeap {
         }
     }
 
-    void siftDown(size_t index) {//выбираем новый корень(самый большой приоритет) для кучи, после удаления прошлого корня
+    void siftDown(size_t index) {//выбираем новый корень(самый большой приоритет) для кучи,
+                                  //после удаления прошлого корня
         while (true) {
             size_t best      = index;
             const size_t left  = 2 * index + 1;
@@ -258,7 +260,7 @@ public:
 
 
 // Сортировка слиянием из ЛР2. Стабильная: при равных ключах левый элемент идёт первым.
-bool shouldComeFirst(const Task& first, const Task& second, const string& key) {
+bool shouldComeFirst(const Task& first, const Task& second, const string& key) {//вызывается TaskManager::getStorted
     if (key == "priority")
         return first.priority > second.priority;
     if (key == "deadline")
@@ -292,10 +294,9 @@ void mergeSort(vector<Task>& tasks, int left, int right, const string& key) {
         tasks[left + i] = std::move(merged[i]);
 }
 
-// ---------------------------------------------------------------------------
-// Общий формат чтения/записи задачи. quoted() позволяет строкам содержать пробелы.
-// ---------------------------------------------------------------------------
 
+
+// Общий формат чтения/записи задачи. quoted() позволяет строкам содержать пробелы.
 Task parseTaskFrom(istream& input) {
     Task task;
     int dependencyCount = 0;
@@ -336,15 +337,15 @@ void printTask(const Task& task, ostream& output = cout) {
     output << '\n';
 }
 
-// ---------------------------------------------------------------------------
+
+
 // Ядро: хранит задачи, индекс id→позиция, историю изменений.
 // Все мутации идут через applyChanges(): сначала проверяем копию,
 // при ошибке исходное состояние и история не трогаются.
-// ---------------------------------------------------------------------------
 
 class TaskManager {
     vector<Task> taskList;
-    map<int, size_t> idToPosition;   // id задачи → её позиция в taskList
+    map<int, size_t> idToPosition;   // id задачи -> её позиция в taskList
     UndoHistory undoHistory;
 
     static map<int, size_t> buildIndexMap(const vector<Task>& tasks) {
@@ -410,7 +411,7 @@ class TaskManager {
     }
 
 public:
-    const Task& findById(int id) const {
+    const Task& findById(int id) const { //бинарный поиск через map
         const auto it = idToPosition.find(id);
         if (it == idToPosition.end())
             throw runtime_error("ID не найден");
@@ -580,7 +581,7 @@ private:
         return candidates;
     }
 
-    struct PlanResult {
+    struct PlanResult { 
         int value = 0;
         vector<int> taskIds;
     };
@@ -590,6 +591,7 @@ private:
     static pair<int, PlanResult> findOptimalPlan(const vector<PlanCandidate>& candidates,
                                                  int budgetMinutes,
                                                  long long& statesChecked) {
+
         using Key = pair<int, BitMask>;
         map<Key, PlanResult> plans;
         plans[{0, 0}] = PlanResult{};
@@ -723,10 +725,9 @@ public:
     }
 };
 
-// ---------------------------------------------------------------------------
-// CLI-помощники (текстовые команды)
-// ---------------------------------------------------------------------------
 
+
+// CLI-помощники (текстовые команды)
 void printHelp() {
     cout << "add/edit ID \"название\" \"описание\" \"категория\" приоритет минуты YYYY-MM-DD new|doing|done "
             "число_зависимостей [ID...]\n"
@@ -806,10 +807,8 @@ void runCliCommand(TaskManager& manager, const string& command, const string& ar
 
 
 
-// ---------------------------------------------------------------------------
-// Консольное меню
-// ---------------------------------------------------------------------------
 
+// Консольное меню
 namespace ui {
 
 struct Cancel {};
