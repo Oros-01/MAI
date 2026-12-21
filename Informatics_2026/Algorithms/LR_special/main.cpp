@@ -146,18 +146,25 @@ time_t parseDeadline(const string& text) { //парсим дедлайн зад�
 
 
 int computeEffectiveScore(const Task& task, time_t now) {
-    constexpr int minutesPerDay = 24 * 60;
-    const double minutesLeft   = difftime(parseDeadline(task.deadline), now) / 60.0;
-    const double spareMinutes  = minutesLeft - task.minutes;
+    constexpr double minutesPerDay = 24.0 * 60.0;
+    constexpr double horizonDays   = 365.0; // на каком сроке срочность плавно доходит до 0
 
-    int urgency = 0;
-    if (spareMinutes <= 0) { //дедлайн вышел
-        urgency = 10;
-    } else if (spareMinutes < 10 * minutesPerDay) {
-        const int fullDaysLeft = static_cast<int>(spareMinutes / minutesPerDay);
-        urgency = 9 - fullDaysLeft;
+    const double minutesLeft  = difftime(parseDeadline(task.deadline), now) / 60.0;
+    const double spareMinutes = minutesLeft - task.minutes;
+
+    double urgency = 0.0;
+    if (spareMinutes <= 0.0) {
+        urgency = 10.0; // дедлайн вышел
+    } else {
+        const double daysLeft = spareMinutes / minutesPerDay;
+        
+        urgency = 10.0 * (1.0 - daysLeft / horizonDays);
+        if (urgency < 0.0) urgency = 0.0;
     }
-    return 5 * task.priority + 3 * urgency;   // это P * 10
+
+    // P = 0.5*P1 + 0.3*P2, храним P*10 целым: 5*P1 + 3*P2.
+    const int urgencyInt = static_cast<int>(urgency + 0.5);
+    return 5 * task.priority + 3 * urgencyInt;
 }
 
 
