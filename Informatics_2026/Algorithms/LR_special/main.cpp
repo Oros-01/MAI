@@ -1,16 +1,26 @@
-#include <algorithm>
-#include <chrono>
-#include <cstdlib>
-#include <ctime>
-#include <fstream>
-#include <iomanip>
-#include <iostream>
-#include <map>
-#include <sstream>
-#include <stdexcept>
-#include <string>
-#include <utility>//шаблоны из std(pair)
-#include <vector>
+#include <algorithm>   // std::max (verifyPlanByBruteForce: bestValue = max(...)),
+                       // std::find (runTaskForm, runInteractiveMenu: поиск id в dependencies)
+#include <chrono>      // std::chrono::steady_clock, duration_cast — замер времени
+                       // в buildPlan и verifyPlanByBruteForce
+#include <cstdlib>     // std::system — main: system("chcp 65001 > nul") для UTF-8 в Windows
+#include <ctime>       // time_t, time(), mktime(), difftime(), struct tm — парсинг дедлайна
+                       // (parseDeadline), «сейчас» в computeEffectiveScore, getAvailableTasks, buildPlan
+#include <fstream>     // std::ifstream, std::ofstream — loadFromFile / saveToFile
+                       // + проверка ifstream(target).is_open() в меню
+#include <iomanip>     // std::get_time (parseDeadline: разбор "YYYY-MM-DD"),
+                       // std::quoted (printTask / parseTaskFrom: строки с пробелами в файле)
+#include <iostream>    // std::cin, std::cout, std::istream, std::ostream — весь ввод/вывод
+#include <map>         // std::map — idToPosition (id → позиция в taskList),
+                       // plans (таблица ДП), bitById (в preparePlanCandidates)
+#include <sstream>     // std::istringstream, std::ostringstream — разбор аргументов команд
+                       // (runCliCommand, runInteractiveMenu), buildSnapshot
+#include <stdexcept>   // std::runtime_error — все throw в коде
+#include <string>      // std::string, std::to_string — везде
+#include <utility>     // std::pair (Key в findOptimalPlan, PlanResult-обёртки),
+                       // std::move (applyChanges, findOptimalPlan, nextPlans),
+                       // std::swap (PriorityHeap::siftUp/siftDown)
+#include <vector>      // std::vector — taskList, snapshots в UndoHistory, dependencies,
+                       // candidates, taskIds в PlanResult
 
 using namespace std;
 
@@ -112,7 +122,7 @@ public:
 time_t parseDeadline(const string& text) { //парсим дедлайн задачи.
     tm parsed{};
     istringstream input(text);
-    input >> get_time(&parsed, "%Y-%m-%d");
+    input >> get_time(&parsed, "%Y-%m-%d"); //разбираем строку 
     if (text.size() != 10 || !input || input.peek() != EOF)
         throw runtime_error("Дата: YYYY-MM-DD");
 
@@ -125,7 +135,7 @@ time_t parseDeadline(const string& text) { //парсим дедлайн зад�
     const int originalMonth = parsed.tm_mon;
     const int originalYear  = parsed.tm_year;
    
-    const time_t timestamp = mktime(&parsed);
+    const time_t timestamp = mktime(&parsed); //превращаем дату и время в число секунд с типом данных time_t
     const bool dateChanged = originalDay   != parsed.tm_mday
                           || originalMonth != parsed.tm_mon
                           || originalYear  != parsed.tm_year;
@@ -142,9 +152,28 @@ time_t parseDeadline(const string& text) { //парсим дедлайн зад�
 //Храним в десятых долях — целое сравнение без ошибок округления.
 //P1 — пользовательский приоритет 0..10,(выбирает пользователь)
 //P2 — срочность 0..10 (10 — дедлайн уже почти наступил).
-//P2 = 9 - кол-во дней до дедлайна. 10 Зарезервирована под ситуацию выхода из дедлайна.
+//
+int computeEffectiveScore(const Task& task, time_t now) {
+    constexpr double minutesPerDay = 24.0 * 60.0;
+    constexpr double horizonDays = 30.0;
+    constexpr double horizonMinutes = horizonDays * minutesPerDay;
 
+    const double minutesLeft =
+        difftime(parseDeadline(task.deadline), now) / 60.0;//время до дедлайна в минутах
 
+    const double spareMinutes = minutesLeft - task.minutes;//время до дедлайна с вычетом времени задачи
+
+    double urgency = 10.0;
+
+    if (spareMinutes > 0.0) {
+        urgency = 10.0 / (1.0 + spareMinutes / horizonMinutes);
+    }
+
+    const int urgencyInt = static_cast<int>(urgency + 0.5);
+
+    return 5 * task.priority + 3 * urgencyInt;
+}
+/*
 int computeEffectiveScore(const Task& task, time_t now) {
     constexpr double minutesPerDay = 24.0 * 60.0;
     constexpr double horizonDays   = 365.0; // на каком сроке срочность плавно доходит до 0
@@ -166,7 +195,7 @@ int computeEffectiveScore(const Task& task, time_t now) {
     const int urgencyInt = static_cast<int>(urgency + 0.5);
     return 5 * task.priority + 3 * urgencyInt;
 }
-
+*/
 
 
 // Элемент приоритетной очереди: id задачи + её целочисленная оценка.
@@ -183,12 +212,14 @@ struct HeapEntry { //куча хранит 2 значения, Task тяжеле
 class PriorityHeap {
     vector<HeapEntry> items;
 
+
+    //выбираем по id, если value одинаковое
     bool hasHigherPriority(const HeapEntry& first, const HeapEntry& second) const {
         return first.value > second.value
             || (first.value == second.value && first.id < second.id);
     }
 
-    void siftUp(size_t index) {
+    void siftUp(size_t index) { //вызывается при добавлении элемента в кучу(тк элемент добавляется в конец вектора)
         while (index > 0) {
             const size_t parent = (index - 1) / 2;
             if (!hasHigherPriority(items[index], items[parent]))
@@ -221,7 +252,7 @@ public:
         return items.empty();
     }
 
-    void push(const HeapEntry& entry) {
+    void push(const HeapEntry& entry) { //добавляем новый элемент в кучу
         items.push_back(entry);
         siftUp(items.size() - 1);
     }
@@ -349,10 +380,9 @@ void printTask(const Task& task, ostream& output = cout) {
 // Ядро: хранит задачи, индекс id→позиция, историю изменений.
 // Все мутации идут через applyChanges(): сначала проверяем копию,
 // при ошибке исходное состояние и история не трогаются.
-
 class TaskManager {
     vector<Task> taskList;
-    map<int, size_t> idToPosition;   // id задачи -> её позиция в taskList
+    map<int, size_t> idToPosition;   // id задачи -> её позиция в taskList(поиск задачи по id)
     UndoHistory undoHistory;
 
     static map<int, size_t> buildIndexMap(const vector<Task>& tasks) {
@@ -403,7 +433,7 @@ class TaskManager {
     static vector<size_t> topologicalSort(const vector<Task>& tasks,
                                           const map<int, size_t>& positions) {
         vector<Visit> state(tasks.size(), Visit::Unvisited);
-        vector<size_t> order;
+        vector<size_t> order; //вектор индексов taskList, в котором зависимости идут раньше зависимых
         for (size_t i = 0; i < tasks.size(); ++i)
             dfsVisit(i, tasks, positions, state, order);
         return order;
@@ -520,7 +550,7 @@ public:
 
     // Кучу строим заново: срочность зависит от текущего времени.
     // В выборку попадают только не выполненные задачи с закрытыми зависимостями.
-    vector<HeapEntry> getAvailableTasks(bool includeAll) const {
+    vector<HeapEntry> getAvailableTasks(bool includeAll) const {//внутреннее хранилище бинарной кучи
         PriorityHeap heap;
         const time_t now = time(nullptr);
 
@@ -599,9 +629,10 @@ private:
                                                  int budgetMinutes,
                                                  long long& statesChecked) {
 
-        using Key = pair<int, BitMask>;
-        map<Key, PlanResult> plans;
-        plans[{0, 0}] = PlanResult{};
+        using Key = pair<int, BitMask>; //битовая маска показывает какие предшественники уже вошли в план
+                                        //int сколько минут уже занято выбранными задачами
+        map<Key, PlanResult> plans; // сама таблица Динамического программирования
+        plans[{0, 0}] = PlanResult{}; //стартовая ячейка таблицы
 
         for (const PlanCandidate& candidate : candidates) {
             // Копия уже содержит варианты «без этой задачи». Добавляем её только к
@@ -905,23 +936,31 @@ void showTasks(const vector<Task>& tasks) {
         cout << "  Задач нет.\n";
         return;
     }
+    const time_t now = time(nullptr);
+
     cout << "  "
          << formatCell("ID", 6)
          << formatCell("Задача", 24)
          << formatCell("Статус", 11)
          << formatCell("Важн.", 7)
+         << formatCell("Сроч.", 7)
          << formatCell("Мин.", 9)
+         << formatCell("Цен.", 8)
          << "Срок\n";
 
     for (const Task& task : tasks) {
         const string idText      = to_string(task.id);
         const string minutesText = to_string(task.minutes);
-        // Длинные числа выводим отдельной строкой, чтобы не обрезать ID и время.
+        const int value   = computeEffectiveScore(task, now);          // 10·P
+        const int urgency = (value - 5 * task.priority) / 3;           // P2
+        const string valueText =
+            to_string(value / 10) + "." + to_string(value % 10);       // 23 → "2.3"
+
         if (idText.size() > 5 || minutesText.size() > 8) {
             cout << "  #" << idText << "  " << task.title << "\n  "
                  << formatStatus(task.status) << "  |  "
-                 << task.priority << "/10  |  "
-                 << minutesText << " мин  |  "
+                 << task.priority << "/10  |  сроч. " << urgency << "/10  |  "
+                 << minutesText << " мин  |  цен. " << valueText << "  |  "
                  << formatDateForDisplay(task.deadline) << "\n";
         } else {
             cout << "  "
@@ -929,7 +968,9 @@ void showTasks(const vector<Task>& tasks) {
                  << formatCell(task.title, 24)
                  << formatCell(formatStatus(task.status), 11)
                  << formatCell(to_string(task.priority), 7)
+                 << formatCell(to_string(urgency), 7)
                  << formatCell(minutesText, 9)
+                 << formatCell(valueText, 8)
                  << formatDateForDisplay(task.deadline) << '\n';
         }
     }

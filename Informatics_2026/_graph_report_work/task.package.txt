@@ -1,0 +1,19 @@
+PACKAGE INVENTORY
+      1969 compressed=       409 [Content_Types].xml
+       590 compressed=       239 _rels/.rels
+      1485 compressed=       319 word/_rels/document.xml.rels
+     80758 compressed=      9879 word/document.xml
+      1910 compressed=       545 word/endnotes.xml
+      1916 compressed=       547 word/footnotes.xml
+      2113 compressed=       697 word/footer1.xml
+      8444 compressed=      1786 word/theme/theme1.xml
+     17690 compressed=      3900 word/settings.xml
+     36472 compressed=      4114 word/styles.xml
+     72391 compressed=      3186 word/numbering.xml
+       296 compressed=       194 customXml/_rels/item1.xml.rels
+       341 compressed=       225 customXml/itemProps1.xml
+      2405 compressed=       579 word/fontTable.xml
+       826 compressed=       448 docProps/core.xml
+       306 compressed=       199 customXml/item1.xml
+       576 compressed=       280 word/webSettings.xml
+      1004 compressed=       508 docProps/app.xml
