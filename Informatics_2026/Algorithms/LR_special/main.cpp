@@ -1,26 +1,18 @@
-#include <algorithm>   // std::max (verifyPlanByBruteForce: bestValue = max(...)),
-                       // std::find (runTaskForm, runInteractiveMenu: поиск id в dependencies)
-#include <chrono>      // std::chrono::steady_clock, duration_cast — замер времени
-                       // в buildPlan и verifyPlanByBruteForce
-#include <cstdlib>     // std::system — main: system("chcp 65001 > nul") для UTF-8 в Windows
-#include <ctime>       // time_t, time(), mktime(), difftime(), struct tm — парсинг дедлайна
-                       // (parseDeadline), «сейчас» в computeEffectiveScore, getAvailableTasks, buildPlan
-#include <fstream>     // std::ifstream, std::ofstream — loadFromFile / saveToFile
-                       // + проверка ifstream(target).is_open() в меню
-#include <iomanip>     // std::get_time (parseDeadline: разбор "YYYY-MM-DD"),
-                       // std::quoted (printTask / parseTaskFrom: строки с пробелами в файле)
-#include <iostream>    // std::cin, std::cout, std::istream, std::ostream — весь ввод/вывод
-#include <map>         // std::map — idToPosition (id → позиция в taskList),
-                       // plans (таблица ДП), bitById (в preparePlanCandidates)
-#include <sstream>     // std::istringstream, std::ostringstream — разбор аргументов команд
-                       // (runCliCommand, runInteractiveMenu), buildSnapshot
-#include <stdexcept>   // std::runtime_error — все throw в коде
-#include <string>      // std::string, std::to_string — везде
-#include <utility>     // std::pair (Key в findOptimalPlan, PlanResult-обёртки),
-                       // std::move (applyChanges, findOptimalPlan, nextPlans),
-                       // std::swap (PriorityHeap::siftUp/siftDown)
-#include <vector>      // std::vector — taskList, snapshots в UndoHistory, dependencies,
-                       // candidates, taskIds в PlanResult
+#include <algorithm>//std::max
+#include <chrono>//std::chrono::steady_clock, duration_cast — замер времени
+#include <cstdlib>//std::system — main: system("chcp 65001 > nul") для UTF-8 в Windows
+#include <ctime>//time_t, time(), mktime(), difftime()
+#include <fstream>//поток в файл/из файла
+#include <iomanip>//parseDeadline: разбор "YYYY-MM-DD"
+#include <iostream>
+#include <map>
+#include <sstream>
+#include <stdexcept>
+#include <string>
+#include <utility>// std::pair (Key в findOptimalPlan, PlanResult-обёртки),
+                // std::move (applyChanges, findOptimalPlan, nextPlans),
+                // std::swap (PriorityHeap::siftUp/siftDown)
+#include <vector>
 
 using namespace std;
 
@@ -38,7 +30,7 @@ struct Task {
     string category;
     string deadline;   // формат YYYY-MM-DD
     string status;     // new | doing | done
-    vector<int> dependencies;
+    vector<int> dependencies; //список зависимых по индексу задач
 };
 
 
@@ -215,8 +207,7 @@ class PriorityHeap {
 
     //выбираем по id, если value одинаковое
     bool hasHigherPriority(const HeapEntry& first, const HeapEntry& second) const {
-        return first.value > second.value
-            || (first.value == second.value && first.id < second.id);
+        return first.value > second.value || (first.value == second.value && first.id < second.id);
     }
 
     void siftUp(size_t index) { //вызывается при добавлении элемента в кучу(тк элемент добавляется в конец вектора)
@@ -405,7 +396,7 @@ class TaskManager {
     }
 
     enum class Visit { Unvisited, Visiting, Finished };
-
+//валидация графа(проверка что список зависимостей корректен)
     static void dfsVisit(size_t index,
                          const vector<Task>& tasks,
                          const map<int, size_t>& positions,
@@ -637,8 +628,9 @@ private:
         for (const PlanCandidate& candidate : candidates) {
             // Копия уже содержит варианты «без этой задачи». Добавляем её только к
             // старым вариантам, чтобы задача не попала в план дважды.
+            //рекуретное соотношение(использование подзадач)
             auto nextPlans = plans;
-            for (const auto& [key, plan] : plans) {
+            for (const auto& [key, plan] : plans) { //берём готовые подзадачи
                 ++statesChecked;
                 const auto [usedMinutes, selected] = key;
                 if (candidate.minutes > budgetMinutes - usedMinutes)
@@ -649,7 +641,7 @@ private:
 
                 const Key newKey = {usedMinutes + candidate.minutes,
                                     selected | candidate.ownBit};
-                const int newValue = plan.value + candidate.value;
+                const int newValue = plan.value + candidate.value; //ценность кандидата
                 const auto existing = nextPlans.find(newKey);
                 if (existing != nextPlans.end() && existing->second.value >= newValue)
                     continue;
